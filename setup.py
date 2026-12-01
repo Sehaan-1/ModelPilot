@@ -65,6 +65,12 @@ setup(
     description='modelpilot - Model-Serving Orchestration and Repository Solution',
     long_description=long_description,
     long_description_content_type='text/markdown',
+    url='https://github.com/Sehaan-1/ModelPilot',
+    project_urls={
+        'Source': 'https://github.com/Sehaan-1/ModelPilot',
+        'Releases': 'https://github.com/Sehaan-1/ModelPilot/releases',
+        'Issues': 'https://github.com/Sehaan-1/ModelPilot/issues',
+    },
     author='ModelPilot Contributors',
     license='Apache License 2.0',
     classifiers=[

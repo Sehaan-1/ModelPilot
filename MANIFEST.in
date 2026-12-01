@@ -1,6 +1,9 @@
 include README.md
 include LICENSE
+include CHANGELOG.md
 # setup.py reads these requirement files at build time, so they must ship in the sdist
 include requirements.txt
+include modelpilot/backend/requirements.txt
 include modelpilot/serving/requirements.txt
 include modelpilot/engines/triton/requirements.txt
+include modelpilot/statistics/requirements.txt

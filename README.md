@@ -8,7 +8,9 @@
 
 [![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)](https://www.python.org)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-128%20passed-brightgreen)](tests/)
+[![CI](https://github.com/Sehaan-1/ModelPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/Sehaan-1/ModelPilot/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Sehaan-1/ModelPilot?color=brightgreen&logo=github)](https://github.com/Sehaan-1/ModelPilot/releases)
+[![Release & Publish](https://github.com/Sehaan-1/ModelPilot/actions/workflows/release.yml/badge.svg)](https://github.com/Sehaan-1/ModelPilot/actions/workflows/release.yml)
 [![Docker Compose](https://img.shields.io/badge/deploy-Docker%20Compose%20%C2%B7%20Kubernetes-2496ED?logo=docker&logoColor=white)](docker/)
 [![Observability](https://img.shields.io/badge/observability-Prometheus%20%2B%20Grafana-E6522C?logo=prometheus&logoColor=white)](#model-monitoring-and-performance-metrics)
 [![OpenAI-compatible](https://img.shields.io/badge/LLM%20serving-OpenAI--compatible%20API-412991?logo=openai&logoColor=white)](examples/vllm/readme.md)
@@ -138,10 +140,15 @@ flowchart LR
 
 ### Initial Setup
 
-1. **Install the package and CLI** from a checkout of this repository:
+1. **Install the package and CLI** from a checkout of this repository (or directly from a [GitHub Release](https://github.com/Sehaan-1/ModelPilot/releases)):
    ```bash
    pip3 install .
    ```
+   Or install a prebuilt release wheel without cloning first:
+   ```bash
+   pip3 install https://github.com/Sehaan-1/ModelPilot/releases/download/v1.3.5/modelpilot-1.3.5-py3-none-any.whl
+   ```
+   Prebuilt container images are also published to GitHub Container Registry (`ghcr.io/sehaan-1/modelpilot-server`, `ghcr.io/sehaan-1/modelpilot-inference`, `ghcr.io/sehaan-1/modelpilot-statistics`). See [CHANGELOG.md](CHANGELOG.md) for release notes.
    The core install covers the CLI/SDK, the ModelPilot Server, and the statistics service. Optional extras provide the inference-side dependencies:
    - `pip3 install ".[serving]"` — full serving stack (as used by the serving Docker images)
    - `pip3 install ".[triton]"` — Triton Inference Server engine client
