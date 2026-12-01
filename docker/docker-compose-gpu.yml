@@ -1,0 +1,188 @@
+version: "3"
+# legacy. To be used with docker-compose v1
+
+services:
+  zookeeper:
+    image: bitnamilegacy/zookeeper:3.7.0
+    container_name: modelpilot-zookeeper
+    # ports:
+      # - "2181:2181"
+    environment:
+      - ALLOW_ANONYMOUS_LOGIN=yes
+    networks:
+      - modelpilot-backend
+
+  kafka:
+    image: bitnamilegacy/kafka:3.1.1
+    container_name: modelpilot-kafka
+    # ports:
+      # - "9092:9092"
+    environment:
+      - KAFKA_BROKER_ID=1
+      - KAFKA_CFG_LISTENERS=PLAINTEXT://modelpilot-kafka:9092
+      - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://modelpilot-kafka:9092
+      - KAFKA_CFG_ZOOKEEPER_CONNECT=modelpilot-zookeeper:2181
+      - ALLOW_PLAINTEXT_LISTENER=yes
+      - KAFKA_CREATE_TOPICS="topic_test:1:1"
+    depends_on:
+      - zookeeper
+    networks:
+      - modelpilot-backend
+
+  prometheus:
+    image: prom/prometheus:v2.34.0
+    container_name: modelpilot-prometheus
+    volumes:
+      - ./prometheus.yml:/prometheus.yml
+    command:
+      - '--config.file=/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    restart: unless-stopped
+    # ports:
+      # - "9090:9090"
+    depends_on:
+      - modelpilot-statistics
+    networks:
+      - modelpilot-backend
+
+  alertmanager:
+    image: prom/alertmanager:v0.23.0
+    container_name: modelpilot-alertmanager
+    restart: unless-stopped
+    # ports:
+      # - "9093:9093"
+    depends_on:
+      - prometheus
+      - grafana
+    networks:
+      - modelpilot-backend
+
+  grafana:
+    image: grafana/grafana:8.4.4-ubuntu
+    container_name: modelpilot-grafana
+    volumes:
+      - './datasource.yml:/etc/grafana/provisioning/datasources/datasource.yaml'
+      - './dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yaml'
+      - './dashboards:/var/lib/grafana/dashboards'
+    environment:
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/modelpilot-live-overview.json
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - modelpilot-backend
+
+
+  modelpilot-server:
+    image: modelpilot-server:local
+    build:
+      context: ..
+      dockerfile: modelpilot/backend/Dockerfile
+    container_name: modelpilot-server
+    restart: unless-stopped
+    ports:
+      - "8008:8008"
+    volumes:
+      - modelpilot-server-data:/var/lib/modelpilot
+    environment:
+      MODELPILOT_SERVER_HOST: 0.0.0.0
+      MODELPILOT_SERVER_PORT: ${MODELPILOT_SERVER_PORT:-8008}
+      MODELPILOT_DATA_DIR: /var/lib/modelpilot
+      MODELPILOT_SERVER_REQUIRE_AUTH: ${MODELPILOT_SERVER_REQUIRE_AUTH:-0}
+      MODELPILOT_API_ACCESS_KEY: ${MODELPILOT_API_ACCESS_KEY:-}
+      MODELPILOT_API_SECRET_KEY: ${MODELPILOT_API_SECRET_KEY:-}
+    networks:
+      - modelpilot-backend
+
+  modelpilot-inference:
+    image: modelpilot-inference:local
+    build:
+      context: ..
+      dockerfile: modelpilot/serving/Dockerfile
+    container_name: modelpilot-inference
+    restart: unless-stopped
+    # optimize perforamnce
+    security_opt:
+      - seccomp:unconfined
+    ports:
+      - "8080:8080"
+    environment:
+      MODELPILOT_WEB_HOST: ${MODELPILOT_WEB_HOST:-http://modelpilot-server:8008}
+      MODELPILOT_API_HOST: ${MODELPILOT_API_HOST:-http://modelpilot-server:8008}
+      MODELPILOT_FILES_HOST: ${MODELPILOT_FILES_HOST:-http://modelpilot-server:8008}
+      MODELPILOT_API_ACCESS_KEY: ${MODELPILOT_API_ACCESS_KEY:-}
+      MODELPILOT_API_SECRET_KEY: ${MODELPILOT_API_SECRET_KEY:-}
+      MODELPILOT_TASK_ID: ${MODELPILOT_TASK_ID:-}
+      MODELPILOT_INFERENCE_TASK_ID: ${MODELPILOT_INFERENCE_TASK_ID:-}
+      MODELPILOT_PORT: ${MODELPILOT_PORT:-8080}
+      MODELPILOT_POLL_FREQ: ${MODELPILOT_POLL_FREQ:-1.0}
+      MODELPILOT_DEFAULT_SERVE_SUFFIX: ${MODELPILOT_DEFAULT_SERVE_SUFFIX:-serve}
+      MODELPILOT_DEFAULT_BASE_SERVE_URL: ${MODELPILOT_DEFAULT_BASE_SERVE_URL:-http://127.0.0.1:8080/serve}
+      MODELPILOT_DEFAULT_KAFKA_SERVE_URL: ${MODELPILOT_DEFAULT_KAFKA_SERVE_URL:-modelpilot-kafka:9092}
+      MODELPILOT_DEFAULT_TRITON_GRPC_ADDR: ${MODELPILOT_DEFAULT_TRITON_GRPC_ADDR:-}
+      MODELPILOT_USE_GUNICORN: ${MODELPILOT_USE_GUNICORN:-}
+      MODELPILOT_RESTART_ON_FAILURE: ${MODELPILOT_RESTART_ON_FAILURE:-}
+      MODELPILOT_NUM_PROCESS: ${MODELPILOT_NUM_PROCESS:-}
+      MODELPILOT_EXTRA_PYTHON_PACKAGES: ${MODELPILOT_EXTRA_PYTHON_PACKAGES:-}
+      MODELPILOT_ENABLE_ENDPOINT_TELEMETRY: ${MODELPILOT_ENABLE_ENDPOINT_TELEMETRY:-1}
+      MODELPILOT_DEV_CUDAEXCEPTION: ${MODELPILOT_DEV_CUDAEXCEPTION:-0}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-}
+      GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS:-}
+      AZURE_STORAGE_ACCOUNT: ${AZURE_STORAGE_ACCOUNT:-}
+      AZURE_STORAGE_KEY: ${AZURE_STORAGE_KEY:-}
+      VLLM_ENGINE_ARGS: ${VLLM_ENGINE_ARGS:-'{"disable_log_requests":true,"disable_log_stats":false,"gpu_memory_utilization":0.95,"enforce_eager":true}'}
+    depends_on:
+      - modelpilot-server
+      - kafka
+    networks:
+      - modelpilot-backend
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ['0']
+              capabilities: [gpu]
+
+  modelpilot-statistics:
+    image: modelpilot-statistics:local
+    build:
+      context: ..
+      dockerfile: modelpilot/statistics/Dockerfile
+    container_name: modelpilot-statistics
+    restart: unless-stopped
+    # optimize perforamnce
+    security_opt:
+      - seccomp:unconfined
+    # ports:
+      # - "9999:9999"
+    environment:
+      MODELPILOT_WEB_HOST: ${MODELPILOT_WEB_HOST:-http://modelpilot-server:8008}
+      MODELPILOT_API_HOST: ${MODELPILOT_API_HOST:-http://modelpilot-server:8008}
+      MODELPILOT_FILES_HOST: ${MODELPILOT_FILES_HOST:-http://modelpilot-server:8008}
+      MODELPILOT_API_ACCESS_KEY: ${MODELPILOT_API_ACCESS_KEY:-}
+      MODELPILOT_API_SECRET_KEY: ${MODELPILOT_API_SECRET_KEY:-}
+      MODELPILOT_TASK_ID: ${MODELPILOT_TASK_ID:-}
+      MODELPILOT_DEFAULT_KAFKA_SERVE_URL: ${MODELPILOT_DEFAULT_KAFKA_SERVE_URL:-modelpilot-kafka:9092}
+      MODELPILOT_POLL_FREQ: ${MODELPILOT_POLL_FREQ:-1.0}
+    depends_on:
+      - modelpilot-server
+      - kafka
+    networks:
+      - modelpilot-backend
+
+
+networks:
+  modelpilot-backend:
+    driver: bridge
+
+volumes:
+  modelpilot-server-data:

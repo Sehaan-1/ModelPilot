@@ -1,0 +1,5 @@
+torchvision
+torch
+modelpilot
+Pillow
+tensorboard

@@ -1,0 +1,6 @@
+requests>=2.31.0
+tritonclient[grpc]>=2.32,<2.33
+starlette
+grpcio
+Pillow>=10.0.1
+pathlib2

@@ -1,0 +1,7 @@
+numpy>=1.24
+requests>=2.31.0
+kafka-python>=2.0.2,<2.1
+# pinned exactly, matching the core requirement: modelpilot.statistics relies on prometheus_client internals
+prometheus_client==0.21.1
+lz4>=4.0.0,<5
+pillow>=10.0.1 # not directly required, pinned by Snyk to avoid a vulnerability

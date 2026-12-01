@@ -1,0 +1,6 @@
+services:
+  modelpilot-triton:
+    image: modelpilot-triton:local
+    build:
+      context: ..
+      dockerfile: modelpilot/engines/triton/Dockerfile.tr2207

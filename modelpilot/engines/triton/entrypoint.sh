@@ -1,0 +1,18 @@
+#!/bin/bash
+
+# print configuration
+echo MODELPILOT_TASK_ID="$MODELPILOT_TASK_ID"
+echo MODELPILOT_TRITON_POLL_FREQ="$MODELPILOT_TRITON_POLL_FREQ"
+echo MODELPILOT_TRITON_METRIC_FREQ="$MODELPILOT_TRITON_METRIC_FREQ"
+echo MODELPILOT_TRITON_HELPER_ARGS="$MODELPILOT_TRITON_HELPER_ARGS"
+echo MODELPILOT_EXTRA_PYTHON_PACKAGES="$MODELPILOT_EXTRA_PYTHON_PACKAGES"
+
+# we should also have modelpilot-server configurations
+
+if [ ! -z "$MODELPILOT_EXTRA_PYTHON_PACKAGES" ]
+then
+      python3 -m pip install $MODELPILOT_EXTRA_PYTHON_PACKAGES
+fi
+
+# start service
+PYTHONPATH=$(pwd) python3 modelpilot/engines/triton/triton_helper.py $MODELPILOT_TRITON_HELPER_ARGS $@

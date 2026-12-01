@@ -1,0 +1,7 @@
+fastapi>=0.109.1
+uvicorn[standard]
+starlette
+python-multipart
+requests>=2.31.0
+attrs>=20.3.0
+numpy>=1.20
